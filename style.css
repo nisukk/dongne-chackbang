@@ -695,3 +695,4 @@ html{background:var(--wood2)}
   .ray.a{background:conic-gradient(from 90deg at -22% -8%,transparent 28deg,rgba(255,238,205,.46) 32deg 35deg,transparent 39deg,transparent 42deg,rgba(255,236,198,.58) 46deg 50deg,transparent 54deg,transparent 57deg,rgba(255,238,205,.44) 60deg 63deg,transparent 67deg)}
   .ray.b{background:conic-gradient(from 90deg at -22% -8%,transparent 20deg,rgba(255,226,170,.32) 36deg,transparent 43deg,rgba(255,226,170,.36) 53deg,transparent 60deg,rgba(255,226,170,.24) 66deg,transparent 76deg)}}
 @media (prefers-reduced-motion:reduce){.ray{opacity:.8}.mote{display:none}}
+.guest .credit{font-family:var(--serif);font-size:.92em;color:var(--ink);margin:0}
