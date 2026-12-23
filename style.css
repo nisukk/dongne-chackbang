@@ -639,18 +639,20 @@ html{background:var(--wood2)}
 .desk-in{position:absolute;inset:0;background:url(assets/desk/desk.jpg) 50% 50%/cover;--px:min(9.6vw,16.4vh)}
 /* 소품 자리: --x, --y 는 화면 가운데에서 떨어진 거리(책 너비의 절반이 1) */
 .dk{position:absolute;display:block;padding:0;border:0;background:none;color:#fff;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none;
-  width:calc(var(--w) * var(--px));height:calc(var(--h) * var(--px));
-  left:calc(50% + (var(--x) + var(--ox) - var(--w) / 2) * var(--px));top:calc(50% + (var(--y) + var(--oy) - var(--h) / 2) * var(--px))}
-.dk-lantern{--x:-3.45;--y:-.75}
-.dk-books{--x:3.35;--y:-.95}
-.dk-mag{--x:0;--y:.1}
-.dk-record{--x:-3.1;--y:1.65}
+  --u:calc(var(--px) * var(--s,1));width:calc(var(--w) * var(--u));height:calc(var(--h) * var(--u));
+  left:calc(50% + var(--x) * var(--px) + (var(--ox) - var(--w) / 2) * var(--u));top:calc(50% + var(--y) * var(--px) + (var(--oy) - var(--h) / 2) * var(--u))}
+/* --s 는 크기 배율. 레코드판과 책 더미는 화면 가장자리에 살짝 걸침 */
+.dk-lantern{--x:0;--y:-.5;--s:1.3;left:max(3vw,calc(50% - var(--px) * 4.6))}
+.dk-books{--x:0;--y:-.8;--s:1.32;left:auto;right:calc(var(--px) * -.42)}
+.dk-mag{--x:.1;--y:.2;--s:1.14}
+.dk-record{--x:0;--y:1.95;--s:1.32;left:calc(var(--px) * -.5)}
+@media (min-aspect-ratio:1/1){.dk-record .p-label{top:auto;bottom:calc(100% + 16px)}.p-label{font-size:15px}}
 @media (max-aspect-ratio:1/1){
   .desk-in{--px:min(22.5vw,12.4vh)}
-  .dk-lantern{--x:-1.15;--y:-1.95}
-  .dk-books{--x:1.05;--y:-2.1}
-  .dk-mag{--x:0;--y:.45}
-  .dk-record{--x:-.25;--y:2.75}
+  .dk-lantern{--s:1;right:auto;left:calc(50% + var(--x) * var(--px) + (var(--ox) - var(--w) / 2) * var(--u));--x:-1.15;--y:-1.95}
+  .dk-books{--s:1;right:auto;left:calc(50% + var(--x) * var(--px) + (var(--ox) - var(--w) / 2) * var(--u));--x:1.05;--y:-2.1}
+  .dk-mag{--s:1;right:auto;left:calc(50% + var(--x) * var(--px) + (var(--ox) - var(--w) / 2) * var(--u));--x:0;--y:.45}
+  .dk-record{--s:1;right:auto;left:calc(50% + var(--x) * var(--px) + (var(--ox) - var(--w) / 2) * var(--u));--x:-.25;--y:2.75}
 }
 .p-obj{position:relative;display:block;width:100%;height:100%;transition:transform .4s cubic-bezier(.2,.8,.3,1),filter .4s}
 .p-obj img{display:block;width:100%;height:100%}
@@ -675,3 +677,21 @@ html{background:var(--wood2)}
 .fly-back{transform:rotateY(180deg)}
 /* 화면이 밀려 아래에 흰 띠가 보이던 문제 방지는 위 html,body 규칙 참고 */
 .mag.away{opacity:0;pointer-events:none}
+
+/* ===== 창문에서 들어오는 빛줄기와 먼지 ===== */
+.rays{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:5}
+.rays::before{content:'';position:absolute;inset:0;background:radial-gradient(120% 130% at 12% 0%,rgba(38,30,22,0) 25%,rgba(38,30,22,.30) 70%,rgba(30,24,18,.5) 100%)}
+.ray{position:absolute;inset:-12%;opacity:0;
+  -webkit-mask-image:radial-gradient(115% 125% at 0% 0%,#000 12%,rgba(0,0,0,.6) 48%,transparent 88%);mask-image:radial-gradient(115% 125% at 0% 0%,#000 12%,rgba(0,0,0,.6) 48%,transparent 88%);
+  transform-origin:0 0;will-change:opacity,transform}
+.ray.a{filter:blur(7px);background:conic-gradient(from 90deg at -4% -14%,transparent 12deg,rgba(255,238,205,.50) 15deg 18deg,transparent 21.5deg,transparent 25deg,rgba(255,236,198,.62) 28.5deg 33deg,transparent 37deg,transparent 41deg,rgba(255,238,205,.46) 44deg 47deg,transparent 51deg,transparent 56deg,rgba(255,238,205,.34) 59deg 62deg,transparent 66deg);animation:rayIn 1.6s 1.25s ease-out both,rayA 13s 2.9s ease-in-out infinite}
+.ray.b{filter:blur(16px);background:conic-gradient(from 90deg at -4% -14%,transparent 8deg,rgba(255,226,170,.30) 20deg,transparent 27deg,rgba(255,226,170,.38) 36deg,transparent 45deg,rgba(255,226,170,.26) 54deg,transparent 68deg);animation:rayIn 1.8s 1.4s ease-out both,rayB 17s 3.2s ease-in-out infinite}
+@keyframes rayIn{from{opacity:0}to{opacity:.85}}
+@keyframes rayA{0%,100%{opacity:.85;transform:none}50%{opacity:.58;transform:rotate(1.3deg)}}
+@keyframes rayB{0%,100%{opacity:.85;transform:none}50%{opacity:1;transform:rotate(-1.6deg)}}
+.mote{position:absolute;width:var(--d);height:var(--d);border-radius:50%;background:rgba(255,246,222,.95);box-shadow:0 0 5px rgba(255,236,190,.8);opacity:0;animation:mote var(--t) var(--l) linear infinite}
+@keyframes mote{0%{opacity:0;transform:none}20%{opacity:.75}50%{opacity:.35;transform:translate(26px,-22px)}75%{opacity:.7}100%{opacity:0;transform:translate(60px,-34px)}}
+@media (max-aspect-ratio:1/1){.ray{transform-origin:0 0}
+  .ray.a{background:conic-gradient(from 90deg at -22% -8%,transparent 28deg,rgba(255,238,205,.46) 32deg 35deg,transparent 39deg,transparent 42deg,rgba(255,236,198,.58) 46deg 50deg,transparent 54deg,transparent 57deg,rgba(255,238,205,.44) 60deg 63deg,transparent 67deg)}
+  .ray.b{background:conic-gradient(from 90deg at -22% -8%,transparent 20deg,rgba(255,226,170,.32) 36deg,transparent 43deg,rgba(255,226,170,.36) 53deg,transparent 60deg,rgba(255,226,170,.24) 66deg,transparent 76deg)}}
+@media (prefers-reduced-motion:reduce){.ray{opacity:.8}.mote{display:none}}
