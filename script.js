@@ -9,7 +9,7 @@
 
   const mag = $('#mag'), book = $('#book');
   const prevBtn = $('#prevBtn'), nextBtn = $('#nextBtn'), pageNo = $('#pageNo');
-  let pages = [], cur = 0, busy = false;
+  let pages = [], cur = 0, busy = false, deskOn = false, hinted = false;
   /* 양면 펼침: 넓은 가로 화면에서는 왼쪽·오른쪽 두 장이 한 번에 보임
      펼침 k = 왼쪽 2k-1, 오른쪽 2k (표지는 오른쪽에 혼자) */
   const spreadMQ = matchMedia('(min-width: 760px) and (min-aspect-ratio: 1/1)');
@@ -176,13 +176,20 @@
       if (o) { p.removeAttribute('aria-hidden'); p.classList.add('seen'); } else p.setAttribute('aria-hidden', 'true');
     });
     const first = spread ? sp === 0 : cur === 0, last = spread ? sp >= lastSpread() : cur === pages.length - 1;
-    prevBtn.disabled = first; nextBtn.disabled = last;
+    prevBtn.disabled = first; nextBtn.disabled = last && (editMode || !$('#deskScene'));
     pageNo.textContent = `${cur + 1} / ${pages.length}`;
+    // 마지막 장에 처음 오면 책이 살짝 밀렸다 돌아와, 한 번 더 넘길 수 있다는 걸 알려 줌
+    if (last && !hinted && !deskOn && !reduce && !editMode && $('#deskScene')) {
+      hinted = true;
+      setTimeout(() => { if (!deskOn && !busy && !turn && !ptr) mag.animate([{ transform: 'none' }, { transform: 'translateX(-26px) rotate(-1.2deg)' }, { transform: 'none' }], { duration: 1000, easing: 'ease-in-out', composite: 'add' }); }, 1400);
+    }
     if (!editMode && pages[cur] && pages[cur].id) history.replaceState(null, '', '#' + pages[cur].id);
   }
 
   // 한 장(또는 한 펼침) 앞뒤로
   function step(dir) {
+    if (deskOn) { if (dir < 0) closeDesk(false); return; }
+    if (dir > 0 && !editMode && (spread ? sp >= lastSpread() : cur >= pages.length - 1)) { openDesk(); return; }
     if (spread) goSpread(sp + dir); else go(cur + dir);
   }
   function goSpread(k) {
@@ -195,6 +202,7 @@
     animateTo(turn.endX, 760, true);
   }
   function go(target) {
+    if (deskOn) { closeDesk(target === 0); return; }
     target = Math.max(0, Math.min(pages.length - 1, target));
     if (spread) return goSpread(spreadOf(target));
     if (busy || turn || target === cur) return;
@@ -232,6 +240,7 @@
     if (!ptr.on) {
       if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy) * 1.2) { if (Math.abs(dy) > 14) ptr = null; return; }
       const dir = dx < 0 ? 1 : -1, target = (spread ? sp : cur) + dir;
+      if (target > (spread ? lastSpread() : pages.length - 1) && !editMode) { ptr = null; swiped = true; openDesk(); return; } // 마지막 장에서 한 번 더 넘기면 책상으로
       if (target < 0 || target > (spread ? lastSpread() : pages.length - 1)) { ptr = null; return; }
       ptr.on = true; ptr.dir = dir; swiped = true;
       try { book.setPointerCapture(e.pointerId); } catch (_) {}
@@ -268,6 +277,76 @@
   /* ---------- 버튼·키보드·목차 ---------- */
   prevBtn.addEventListener('click', () => step(-1));
   nextBtn.addEventListener('click', () => step(1));
+  /* ---------- 책상: 마지막 장 다음에 책을 덮고 시점을 옮김 ---------- */
+  const scene = $('#deskScene'), flyer = $('#flyer'), deskMag = $('#deskMag');
+  const EASE = 'cubic-bezier(.45,.05,.2,1)';
+  // 책이 놓인 자리에서 책상 위 덮인 책 자리까지의 변환 (45도로 내려다보면 세로가 0.707배)
+  function flyMetrics() {
+    const rs = $$('.page.top', book).map(p => p.getBoundingClientRect()), r = rs[rs.length - 1];
+    flyer.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+    const m = deskMag.getBoundingClientRect(), u = parseFloat(getComputedStyle($('.desk-in', scene)).getPropertyValue('--px')) || m.width / 2.3;
+    const unit = m.width / +deskMag.dataset.w;
+    const cx = m.left + m.width / 2 - deskMag.dataset.ox * unit, cy = m.top + m.height / 2 - deskMag.dataset.oy * unit - .092 * unit;
+    return `translate(${cx - r.left - r.width / 2}px, ${cy - r.top - r.height / 2}px) scale(1, .7071) rotate(-6deg) scale(${2 * unit / r.width})`;
+  }
+  const REST = 'translate(0px, 0px) scale(1, 1) rotate(0deg) scale(1)';
+  function paintBack() { const f = $('.fly-back', flyer); f.replaceChildren(cleanClone($$('.page.top', book).pop())); }
+  async function openDesk() {
+    if (!scene || deskOn || busy || turn || editMode) return;
+    busy = true; deskOn = true; openIndex(false);
+    scene.hidden = false; const inner = $('.desk-in', scene);
+    if (!reduce) {
+      const end = flyMetrics(); paintBack(); flyer.hidden = false; mag.classList.add('away'); deskMag.style.opacity = 0;
+      const turnEl = $('.fly-turn', flyer);
+      scene.animate([{ opacity: 0 }, { opacity: 0, offset: .36 }, { opacity: 1, offset: .75 }, { opacity: 1 }], { duration: 1900 });
+      inner.animate([{ transform: 'scale(1.5)' }, { transform: 'scale(1.5)', offset: .34, easing: EASE }, { transform: 'scale(1)' }], { duration: 1900 });
+      // 1) 덮인 책을 뒤집어 앞표지가 보이게  2) 책상 위 자리로 내려놓기
+      turnEl.animate([{ transform: 'perspective(1800px) rotateY(-180deg)' }, { transform: 'perspective(1800px) rotateY(-90deg) scale(1.06)', offset: .5 }, { transform: 'perspective(1800px) rotateY(0deg)' }], { duration: 850, easing: 'ease-in-out', fill: 'both' });
+      const a = flyer.animate([{ transform: REST }, { transform: end }], { duration: 1150, delay: 750, easing: EASE, fill: 'both' });
+      await a.finished.catch(() => {});
+      deskMag.style.opacity = ''; await deskMag.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120 }).finished.catch(() => {});
+      await flyer.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'both' }).finished.catch(() => {});
+      flyer.hidden = true; flyer.getAnimations({ subtree: true }).forEach(x => x.cancel());
+    } else mag.classList.add('away');
+    busy = false; history.replaceState(null, '', '#desk');
+  }
+  // toCover: 덮인 책을 눌러 처음부터 / 아니면 마지막 장으로 돌아가기
+  async function closeDesk(toCover) {
+    if (!deskOn || busy) return;
+    busy = true; $$('.dk', scene).forEach(d => d.classList.remove('lift'));
+    if (toCover) { cur = 0; sp = 0; } else { cur = pages.length - 1; if (spread) { sp = lastSpread(); cur = repOf(sp); } }
+    show();
+    if (!reduce) {
+      mag.style.transition = 'none';
+      const end = flyMetrics(); if (!toCover) paintBack();
+      flyer.hidden = false; deskMag.style.opacity = 0;
+      const turnEl = $('.fly-turn', flyer);
+      turnEl.animate(toCover ? [{ transform: 'none' }, { transform: 'none' }] : [{ transform: 'perspective(1800px) rotateY(0deg)' }, { transform: 'perspective(1800px) rotateY(-180deg)' }], { duration: 700, delay: toCover ? 0 : 500, easing: 'ease-in-out', fill: 'both' });
+      scene.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 750, fill: 'forwards' });
+      $('.desk-in', scene).animate([{ transform: 'scale(1)' }, { transform: 'scale(1.4)' }], { duration: 900, easing: EASE });
+      const a = flyer.animate([{ transform: end }, { transform: REST }], { duration: toCover ? 950 : 1200, easing: EASE, fill: 'both' });
+      await a.finished.catch(() => {});
+      mag.classList.remove('away'); flyer.hidden = true; scene.hidden = true; deskMag.style.opacity = ''; mag.style.transition = '';
+      [flyer, scene].forEach(el => el.getAnimations({ subtree: true }).forEach(x => x.cancel()));
+    } else { mag.classList.remove('away'); scene.hidden = true; }
+    deskOn = false; busy = false; show();
+  }
+  if (scene) {
+    let sx = null, moved = false;
+    scene.addEventListener('pointerdown', e => { sx = e.clientX; moved = false; });
+    scene.addEventListener('pointerup', e => { if (sx !== null && e.clientX - sx > 60) { moved = true; closeDesk(false); } sx = null; });
+    scene.addEventListener('dragstart', e => e.preventDefault());
+    scene.addEventListener('click', e => {
+      const d = e.target.closest('.dk');
+      if (moved || busy) { e.preventDefault(); return; }
+      // 손가락으로는 첫 번에 떠오르며 이름이 보이고, 한 번 더 누르면 이동
+      if (e.pointerType === 'touch' && !(d && d.classList.contains('lift'))) {
+        e.preventDefault(); $$('.dk', scene).forEach(x => x.classList.toggle('lift', x === d)); return;
+      }
+      if (d === deskMag) closeDesk(true);
+    });
+  }
+
   /* ---------- 가름끈 목차 ---------- */
   const ribbon = $('#ribbon'), indexCard = $('#indexCard');
   function openIndex(open) {
@@ -323,11 +402,12 @@
   }
   if (ribbon) ribbon.addEventListener('click', () => openIndex(indexCard.hidden));
   document.addEventListener('pointerdown', e => { if (indexCard && !indexCard.hidden && !e.target.closest('#indexCard, #ribbon')) openIndex(false); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && indexCard && !indexCard.hidden) openIndex(false); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && deskOn) closeDesk(false); if (e.key === 'Escape' && indexCard && !indexCard.hidden) openIndex(false); });
   if (ribbon && !reduce && !editMode) setTimeout(() => ribbon.classList.add('nudge'), 3200);
 
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-to]');
+    if (b && b.dataset.to === 'desk') { openIndex(false); openDesk(); return; }
     if (b) { const i = pages.findIndex(p => p.id === b.dataset.to); openIndex(false); if (i >= 0) { e.preventDefault(); go(i); } return; }
     const cb = e.target.closest('.cn-btn');
     if (cb) { stepCards(cb.closest('.cn'), +cb.dataset.cn); return; }
@@ -925,7 +1005,8 @@
       q('#quiz').forEach(el => { const s = el.querySelector('.qz-step'); if (s) s.classList.add('on'); });
       q('#gbForm button').forEach(el => el.removeAttribute('disabled'));
       q('#prevBtn, #nextBtn').forEach(el => el.removeAttribute('disabled'));
-      q('#indexCard').forEach(el => el.setAttribute('hidden', ''));
+      q('#indexCard, #deskScene, #flyer').forEach(el => el.setAttribute('hidden', ''));
+      q('.fly-back').forEach(el => el.replaceChildren());
       q('#ribbon').forEach(el => { el.setAttribute('aria-expanded', 'false'); el.classList.remove('nudge'); });
       q('#indexCard .here').forEach(el => el.classList.remove('here'));
       doc.querySelector('#pageNo').textContent = `1 / ${q('.page').length}`;
@@ -970,6 +1051,7 @@
   function enterEdit() {
     if (document.documentElement.classList.contains('editing')) return;
     editMode = true;
+    if (deskOn) { deskOn = false; mag.classList.remove('away'); scene.hidden = true; }
     setMode();
     startEditor();
   }

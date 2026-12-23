@@ -631,3 +631,47 @@ hr.ed-line{border:0;border-top:1px solid var(--rule);margin:1.2em 0}
 /* 화면이 살짝 밀려 아래에 흰 띠가 보이던 문제 방지 */
 html,body{overflow:clip}
 html{background:var(--wood2)}
+
+/* ===== 책을 덮은 뒤의 책상 ===== */
+.desk{position:relative}
+.desk-scene{position:absolute;inset:0;z-index:20;overflow:hidden;background:#aaa69f;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.desk-scene[hidden],.flyer[hidden]{display:none}
+.desk-in{position:absolute;inset:0;background:url(assets/desk/desk.jpg) 50% 50%/cover;--px:min(9.6vw,16.4vh)}
+/* 소품 자리: --x, --y 는 화면 가운데에서 떨어진 거리(책 너비의 절반이 1) */
+.dk{position:absolute;display:block;padding:0;border:0;background:none;color:#fff;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none;
+  width:calc(var(--w) * var(--px));height:calc(var(--h) * var(--px));
+  left:calc(50% + (var(--x) + var(--ox) - var(--w) / 2) * var(--px));top:calc(50% + (var(--y) + var(--oy) - var(--h) / 2) * var(--px))}
+.dk-lantern{--x:-3.45;--y:-.75}
+.dk-books{--x:3.35;--y:-.95}
+.dk-mag{--x:0;--y:.1}
+.dk-record{--x:-3.1;--y:1.65}
+@media (max-aspect-ratio:1/1){
+  .desk-in{--px:min(22.5vw,12.4vh)}
+  .dk-lantern{--x:-1.15;--y:-1.95}
+  .dk-books{--x:1.05;--y:-2.1}
+  .dk-mag{--x:0;--y:.45}
+  .dk-record{--x:-.25;--y:2.75}
+}
+.p-obj{position:relative;display:block;width:100%;height:100%;transition:transform .4s cubic-bezier(.2,.8,.3,1),filter .4s}
+.p-obj img{display:block;width:100%;height:100%}
+.p-obj .p-on{position:absolute;inset:0;opacity:0;transition:opacity .4s}
+.p-shadow{position:absolute;max-width:none;pointer-events:none;transition:transform .4s,opacity .4s,filter .4s}
+.dk::before{content:'';position:absolute;inset:-28%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,208,120,.6),rgba(255,196,90,.2) 55%,rgba(255,190,80,0));opacity:0;transition:opacity .4s;pointer-events:none}
+.p-label{position:absolute;left:50%;top:calc(100% + 10px);transform:translate(-50%,-6px);font-family:var(--serif);font-size:14px;font-weight:700;white-space:nowrap;color:#1d1a16;opacity:0;transition:opacity .3s,transform .3s;pointer-events:none}
+.dk.lift .p-obj,.dk:focus-visible .p-obj{transform:translateY(-14px) scale(1.03);filter:brightness(1.07) drop-shadow(0 0 10px rgba(255,208,120,.85))}
+.dk.lift .p-shadow,.dk:focus-visible .p-shadow{transform:translate(8px,11px);opacity:.55;filter:blur(5px)}
+.dk.lift::before,.dk:focus-visible::before,.dk.lift .p-on,.dk:focus-visible .p-on{opacity:1}
+.dk.lift .p-label,.dk:focus-visible .p-label{opacity:1;transform:translate(-50%,0)}
+@media (hover:hover){
+  .dk:hover .p-obj{transform:translateY(-14px) scale(1.03);filter:brightness(1.07) drop-shadow(0 0 10px rgba(255,208,120,.85))}
+  .dk:hover .p-shadow{transform:translate(8px,11px);opacity:.55;filter:blur(5px)}
+  .dk:hover::before,.dk:hover .p-on{opacity:1}
+  .dk:hover .p-label{opacity:1;transform:translate(-50%,0)}
+}
+.flyer{position:fixed;z-index:30;pointer-events:none;container-type:size}
+.fly-turn{position:absolute;inset:0;transform-style:preserve-3d}
+.fly-face{position:absolute;inset:0;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 14px 34px rgba(30,26,20,.28)}
+.fly-front img{display:block;width:100%;height:100%;object-fit:cover}
+.fly-back{transform:rotateY(180deg)}
+/* 화면이 밀려 아래에 흰 띠가 보이던 문제 방지는 위 html,body 규칙 참고 */
+.mag.away{opacity:0;pointer-events:none}
